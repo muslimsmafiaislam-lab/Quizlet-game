@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tic-Tac-Toe — M FAIZAN ARAIN</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg: #04060f;
+  --panel: #080d1c;
+  --glass: rgba(255,255,255,0.03);
+  --border: rgba(255,255,255,0.07);
+  --x: #ff2d55;
+  --o: #00d4ff;
+  --gold: #ffd700;
+  --silver: #a8b2c8;
+  --text: #dce8ff;
+  --dim: #3a4a6a;
+  --gx: 0 0 15px #ff2d5566, 0 0 40px #ff2d5533;
+  --go: 0 0 15px #00d4ff66, 0 0 40px #00d4ff33;
+}
+
+html, body {
+  width: 100%; min-height: 100vh;
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Rajdhani', sans-serif;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: flex-start;
+  padding: 20px 16px 40px;
+  overflow-x: hidden;
+}
+
+/* ── STARFIELD ── */
+canvas#stars {
+  position: fixed; inset: 0; z-index: 0; pointer-events: none;
+}
+
+/* ── AURORA BG ── */
+.aurora {
+  position: fixed; inset: 0; z-index: 0; pointer-events: none;
+  background:
+    radial-gradient(ellipse 60% 40% at 15% 20%, #ff2d5514 0%, transparent 60%),
+    radial-gradient(ellipse 50% 35% at 85% 75%, #00d4ff12 0%, transparent 60%),
+    radial-gradient(ellipse 40% 50% at 50% 50%, #0a1128 0%, transparent 80%);
+  animation: auroraShift 12s ease-in-out infinite alternate;
+}
+@keyframes auroraShift {
+  0%   { opacity: 0.7; transform: scale(1)   rotate(0deg); }
+  100% { opacity: 1;   transform: scale(1.05) rotate(1deg); }
+}
+
+/* ── WRAPPER ── */
+.wrapper {
+  position: relative; z-index: 10;
+  width: 100%; max-width: 480px;
+  display: flex; flex-direction: column;
+  align-items: center; gap: 22px;
+}
+
+/* ── CREDIT ── */
+.credit {
+  width: 100%;
+  display: flex; align-items: center; justify-content: center;
+  gap: 10px;
+  padding: 8px 20px;
+  background: linear-gradient(90deg, transparent, rgba(255,215,0,0.06), transparent);
+  border-top: 1px solid rgba(255,215,0,0.15);
+  border-bottom: 1px solid rgba(255,215,0,0.15);
+  animation: fadeDown 0.8s ease both;
+}
+.credit-dot {
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: var(--gold);
+  box-shadow: 0 0 8px var(--gold);
+  animation: pulse 2s ease-in-out infinite;
+}
+@keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.4;transform:scale(0.7)} }
+.credit-text {
+  font-family: 'Rajdhani', sans-serif;
+  font-weight: 600;
+  font-size: 0.72rem;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: var(--gold);
+  text-shadow: 0 0 12px rgba(255,215,0,0.5);
+}
+
+/* ── TITLE ── */
+.title-wrap {
+  text-align: center;
+  animation: fadeDown 0.9s ease 0.1s both;
+}
+.title-main {
+  font-family: 'Orbitron', sans-serif;
+  font-weight: 900;
+  font-size: clamp(2.2rem, 9vw, 3.4rem);
+  letter-spacing: 4px;
+  line-height: 1;
+  background: linear-gradient(135deg, var(--x) 0%, #ff8c00 40%, var(--o) 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  filter: drop-shadow(0 0 20px rgba(255,45,85,0.3));
+}
+.title-sub {
+  font-size: 0.68rem;
+  letter-spacing: 6px;
+  color: var(--dim);
+  text-transform: uppercase;
+  margin-top: 4px;
+}
+
+/* ── MODE TOGGLE ── */
+.mode-row {
+  display: flex;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 4px;
+  gap: 4px;
+  animation: fadeUp 0.8s ease 0.2s both;
+}
+.mode-btn {
+  font-family: 'Rajdhani', sans-serif;
+  font-weight: 600;
+  font-size: 0.72rem;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  padding: 8px 20px;
+  border: none;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--dim);
+  cursor: pointer;
+  transition: all 0.3s;
+}
+.mode-btn.active {
+  background: linear-gradient(135deg, #ff2d5522, #00d4ff22);
+  color: var(--text);
+  border: 1px solid var(--border);
+  text-shadow: 0 0 10px var(--text);
+}
+
+/* ── SCOREBOARD ── */
+.scoreboard {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: 10px;
+  align-items: center;
+  animation: fadeUp 0.8s ease 0.3s both;
+}
+.score-card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 14px 10px;
+  text-align: center;
+  transition: all 0.4s cubic-bezier(0.34,1.56,0.64,1);
+  position: relative;
+  overflow: hidden;
+}
+.score-card::before {
+  content:''; position:absolute; inset:0;
+  background: radial-gradient(ellipse at center, currentColor 0%, transparent 70%);
+  opacity: 0;
+  transition: opacity 0.4s;
+  border-radius: 16px;
+}
+.score-card.glow-x { color: var(--x); border-color: #ff2d5544; box-shadow: var(--gx); }
+.score-card.glow-x::before { opacity: 0.06; }
+.score-card.glow-o { color: var(--o); border-color: #00d4ff44; box-shadow: var(--go); }
+.score-card.glow-o::before { opacity: 0.06; }
+.s-label { font-size: 0.6rem; letter-spacing: 3px; color: var(--dim); text-transform: uppercase; }
+.s-name  { font-size: 0.75rem; font-weight: 700; letter-spacing: 1px; margin: 2px 0; }
+.s-val   {
+  font-family: 'Orbitron', sans-serif;
+  font-size: 2rem; font-weight: 900; line-height: 1;
+}
+.score-card:nth-child(1) .s-val { color: var(--x); text-shadow: 0 0 15px var(--x); }
+.score-card:nth-child(3) .s-val { color: var(--o); text-shadow: 0 0 15px var(--o); }
+
+.mid-score {
+  display: flex; flex-direction: column;
+  align-items: center; gap: 6px;
+}
+.vs-txt {
+  font-family: 'Orbitron', sans-serif;
+  font-size: 0.7rem; font-weight: 700;
+  letter-spacing: 4px; color: var(--dim);
+}
+.draw-box {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 6px 14px;
+  text-align: center;
+}
+.draw-box .s-label { font-size: 0.55rem; }
+.draw-box .s-val {
+  font-family: 'Orbitron', sans-serif;
+  font-size: 1.1rem; font-weight: 700;
+  color: var(--silver);
+}
+
+/* ── STATUS ── */
+.status-wrap {
+  position: relative;
+  animation: fadeUp 0.8s ease 0.35s both;
+}
+.status {
+  font-family: 'Orbitron', sans-serif;
+  font-size: clamp(0.65rem, 2.5vw, 0.8rem);
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  padding: 10px 28px;
+  border-radius: 100px;
+  border: 1px solid var(--border);
+  background: var(--panel);
+  text-align: center;
+  transition: all 0.4s;
+  white-space: nowrap;
+}
+.status.xt { color: var(--x); border-color: #ff2d5555; box-shadow: var(--gx); }
+.status.ot { color: var(--o); border-color: #00d4ff55; box-shadow: var(--go); }
+.status.win { color: var(--gold); border-color: #ffd70055; box-shadow: 0 0 20px #ffd70044; font-size: clamp(0.7rem, 2.5vw, 0.9rem); }
+.status.draw { color: var(--silver); }
+
+/* ── BOARD ── */
+.board-wrap {
+  position: relative;
+  animation: fadeUp 0.8s ease 0.4s both;
+}
+.board-wrap::before {
+  content: '';
+  position: absolute; inset: -2px;
+  border-radius: 24px;
+  background: linear-gradient(135deg, #ff2d5533, transparent 40%, #00d4ff33);
+  z-index: -1;
+  filter: blur(8px);
+}
+.board {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  padding: 16px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 22px;
+  backdrop-filter: blur(10px);
+}
+.cell {
+  width: clamp(90px, 22vw, 120px);
+  height: clamp(90px, 22vw, 120px);
+  background: var(--glass);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer;
+  font-family: 'Orbitron', sans-serif;
+  font-size: clamp(2.2rem, 7vw, 3rem);
+  font-weight: 900;
+  transition: border-color 0.2s, transform 0.15s, box-shadow 0.3s, background 0.3s;
+  position: relative; overflow: hidden;
+  user-select: none;
+}
+.cell::after {
+  content: '';
+  position: absolute; inset: 0;
+  background: radial-gradient(circle at 50% 50%, rgba(255,255,255,0.07), transparent 65%);
+  opacity: 0;
+  transition: opacity 0.25s;
+}
+.cell:hover:not(.taken)::after { opacity: 1; }
+.cell:hover:not(.taken) {
+  border-color: rgba(255,255,255,0.18);
+  transform: scale(1.04) translateY(-2px);
+  background: rgba(255,255,255,0.06);
+}
+.cell.x {
+  color: var(--x);
+  border-color: #ff2d5560;
+  box-shadow: var(--gx), inset 0 0 20px #ff2d5510;
+  background: rgba(255,45,85,0.07);
+  animation: cellPop 0.3s cubic-bezier(0.34,1.6,0.64,1);
+}
+.cell.o {
+  color: var(--o);
+  border-color: #00d4ff60;
+  box-shadow: var(--go), inset 0 0 20px #00d4ff10;
+  background: rgba(0,212,255,0.07);
+  animation: cellPop 0.3s cubic-bezier(0.34,1.6,0.64,1);
+}
+.cell.win-cell {
+  transform: scale(1.07);
+  animation: winGlow 1.2s ease-in-out infinite alternate;
+}
+.cell.x.win-cell { box-shadow: 0 0 30px #ff2d55aa, 0 0 60px #ff2d5544; background: rgba(255,45,85,0.15); }
+.cell.o.win-cell { box-shadow: 0 0 30px #00d4ffaa, 0 0 60px #00d4ff44; background: rgba(0,212,255,0.15); }
+
+@keyframes cellPop { 0%{transform:scale(0.5);opacity:0} 100%{transform:scale(1);opacity:1} }
+@keyframes winGlow { 0%{filter:brightness(1)} 100%{filter:brightness(1.4)} }
+
+/* ── DIVIDER LINE ── */
+.h-line, .v-line {
+  position: absolute;
+  background: linear-gradient(90deg, transparent, var(--dim), transparent);
+  border-radius: 2px;
+  pointer-events: none;
+  z-index: 2;
+}
+
+/* ── BUTTONS ── */
+.btn-row {
+  display: flex; gap: 10px;
+  animation: fadeUp 0.8s ease 0.5s both;
+}
+.btn {
+  font-family: 'Rajdhani', sans-serif;
+  font-weight: 700;
+  font-size: 0.72rem;
+  letter-spacing: 2.5px;
+  text-transform: uppercase;
+  padding: 11px 26px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--panel);
+  color: var(--dim);
+  cursor: pointer;
+  transition: all 0.25s;
+}
+.btn:hover {
+  color: var(--text);
+  border-color: rgba(255,255,255,0.2);
+  transform: translateY(-2px);
+  background: rgba(255,255,255,0.05);
+}
+.btn.primary {
+  border-color: rgba(255,45,85,0.4);
+  color: var(--x);
+  background: rgba(255,45,85,0.08);
+}
+.btn.primary:hover {
+  background: rgba(255,45,85,0.18);
+  border-color: var(--x);
+  box-shadow: var(--gx);
+  color: #fff;
+}
+
+/* ── FOOTER ── */
+.footer {
+  font-size: 0.6rem;
+  letter-spacing: 3px;
+  color: var(--dim);
+  text-transform: uppercase;
+  animation: fadeUp 0.8s ease 0.6s both;
+  margin-top: -8px;
+}
+
+/* ── CONFETTI PARTICLE ── */
+.confetti-piece {
+  position: fixed;
+  width: 8px; height: 8px;
+  border-radius: 2px;
+  pointer-events: none;
+  z-index: 9999;
+  animation: confettiFall linear forwards;
+}
+@keyframes confettiFall {
+  0%   { transform: translateY(-20px) rotate(0deg);   opacity: 1; }
+  100% { transform: translateY(110vh) rotate(720deg); opacity: 0; }
+}
+
+/* ── FADE ANIMS ── */
+@keyframes fadeDown { from{opacity:0;transform:translateY(-18px)} to{opacity:1;transform:translateY(0)} }
+@keyframes fadeUp   { from{opacity:0;transform:translateY(18px)}  to{opacity:1;transform:translateY(0)} }
+</style>
+</head>
+<body>
+
+<canvas id="stars"></canvas>
+<div class="aurora"></div>
+
+<div class="wrapper">
+
+  <!-- CREDIT -->
+  <div class="credit">
+    <div class="credit-dot"></div>
+    <div class="credit-text">Made By &nbsp;M Faizan Arain</div>
+    <div class="credit-dot"></div>
+  </div>
+
+  <!-- TITLE -->
+  <div class="title-wrap">
+    <div class="title-main">TIC·TAC·TOE</div>
+    <div class="title-sub">Classic Strategy Game</div>
+  </div>
+
+  <!-- MODE -->
+  <div class="mode-row">
+    <button class="mode-btn active" onclick="setMode('pvp')">👤 Player vs Player</button>
+    <button class="mode-btn" onclick="setMode('ai')">🤖 vs AI</button>
+  </div>
+
+  <!-- SCOREBOARD -->
+  <div class="scoreboard">
+    <div class="score-card" id="card-x">
+      <div class="s-label">Player</div>
+      <div class="s-name" id="name-x">PLAYER X</div>
+      <div class="s-val" id="sc-x">0</div>
+    </div>
+    <div class="mid-score">
+      <div class="vs-txt">VS</div>
+      <div class="draw-box">
+        <div class="s-label">Draws</div>
+        <div class="s-val" id="sc-d">0</div>
+      </div>
+    </div>
+    <div class="score-card" id="card-o">
+      <div class="s-label">Player</div>
+      <div class="s-name" id="name-o">PLAYER O</div>
+      <div class="s-val" id="sc-o">0</div>
+    </div>
+  </div>
+
+  <!-- STATUS -->
+  <div class="status-wrap">
+    <div class="status xt" id="status">X's Turn</div>
+  </div>
+
+  <!-- BOARD -->
+  <div class="board-wrap">
+    <div class="board" id="board">
+      <div class="cell" onclick="move(0)"></div>
+      <div class="cell" onclick="move(1)"></div>
+      <div class="cell" onclick="move(2)"></div>
+      <div class="cell" onclick="move(3)"></div>
+      <div class="cell" onclick="move(4)"></div>
+      <div class="cell" onclick="move(5)"></div>
+      <div class="cell" onclick="move(6)"></div>
+      <div class="cell" onclick="move(7)"></div>
+      <div class="cell" onclick="move(8)"></div>
+    </div>
+  </div>
+
+  <!-- BUTTONS -->
+  <div class="btn-row">
+    <button class="btn primary" onclick="resetBoard()">⟳ &nbsp;New Round</button>
+    <button class="btn" onclick="resetAll()">↺ &nbsp;Reset All</button>
+  </div>
+
+  <div class="footer">© 2025 M Faizan Arain · All Rights Reserved</div>
+
+</div>
+
+<script>
+// ── STARFIELD ──
+const cvs = document.getElementById('stars');
+const ctx = cvs.getContext('2d');
+let W, H, stars = [];
+function resize() {
+  W = cvs.width  = window.innerWidth;
+  H = cvs.height = window.innerHeight;
+  stars = Array.from({length: 160}, () => ({
+    x: Math.random()*W, y: Math.random()*H,
+    r: Math.random()*1.2+0.2,
+    a: Math.random(), da: (Math.random()*0.003+0.001)*(Math.random()<0.5?1:-1)
+  }));
+}
+resize();
+window.addEventListener('resize', resize);
+(function drawStars() {
+  ctx.clearRect(0,0,W,H);
+  stars.forEach(s => {
+    s.a = Math.max(0.05, Math.min(1, s.a + s.da));
+    if (s.a<=0.05||s.a>=1) s.da*=-1;
+    ctx.beginPath();
+    ctx.arc(s.x, s.y, s.r, 0, Math.PI*2);
+    ctx.fillStyle = `rgba(180,210,255,${s.a})`;
+    ctx.fill();
+  });
+  requestAnimationFrame(drawStars);
+})();
+
+// ── GAME ──
+const WINS = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+let board = Array(9).fill(''), current = 'X', gameOver = false;
+let scores = {X:0, O:0, D:0}, mode = 'pvp';
+const cells = () => [...document.querySelectorAll('.cell')];
+const el = id => document.getElementById(id);
+
+function setMode(m) {
+  mode = m;
+  document.querySelectorAll('.mode-btn').forEach((b,i) =>
+    b.classList.toggle('active', (i===0&&m==='pvp')||(i===1&&m==='ai'))
+  );
+  el('name-o').textContent = m==='ai' ? 'A.I. BOT' : 'PLAYER O';
+  resetAll();
+}
+
+function updateCards() {
+  if (gameOver) return;
+  el('card-x').className = 'score-card' + (current==='X' ? ' glow-x' : '');
+  el('card-o').className = 'score-card' + (current==='O' ? ' glow-o' : '');
+}
+
+function setStatus(txt, cls) {
+  const s = el('status');
+  s.textContent = txt; s.className = 'status ' + cls;
+}
+
+function move(idx) {
+  if (board[idx] || gameOver) return;
+  if (mode==='ai' && current==='O') return;
+  play(idx);
+  if (mode==='ai' && !gameOver) setTimeout(aiMove, 450);
+}
+
+function play(idx) {
+  board[idx] = current;
+  const c = cells()[idx];
+  c.textContent = current;
+  c.classList.add(current.toLowerCase(), 'taken');
+
+  const win = checkWin();
+  if (win) {
+    win.forEach(i => cells()[i].classList.add('win-cell'));
+    const label = mode==='ai' && current==='O' ? '🤖 AI' : current;
+    setStatus(`${label} Jeet Gaya! 🏆`, 'win');
+    scores[current]++;
+    el('sc-'+current.toLowerCase()).textContent = scores[current];
+    el('card-x').className='score-card'; el('card-o').className='score-card';
+    (current==='X'?el('card-x'):el('card-o')).className='score-card '+(current==='X'?'glow-x':'glow-o');
+    gameOver = true;
+    spawnConfetti();
+    return;
+  }
+  if (board.every(v=>v)) {
+    setStatus('Draw! Barabar! 🤝', 'draw');
+    scores.D++; el('sc-d').textContent = scores.D;
+    gameOver = true; return;
+  }
+  current = current==='X' ? 'O' : 'X';
+  setStatus((mode==='ai'&&current==='O'?'🤖 AI':'Player '+current)+"'s Turn", current==='X'?'xt':'ot');
+  updateCards();
+}
+
+function aiMove() {
+  if (gameOver) return;
+  const idx = minimax([...board], 'O').idx;
+  play(idx);
+}
+
+function minimax(b, p, depth=0) {
+  if (checkWinFor(b,'O')) return {score: 10-depth};
+  if (checkWinFor(b,'X')) return {score: depth-10};
+  const empty = b.map((v,i)=>v===''?i:null).filter(v=>v!==null);
+  if (!empty.length) return {score:0};
+  const moves = empty.map(i => {
+    const nb=[...b]; nb[i]=p;
+    return {idx:i, score: minimax(nb, p==='O'?'X':'O', depth+1).score};
+  });
+  return p==='O'
+    ? moves.reduce((a,b)=>b.score>a.score?b:a)
+    : moves.reduce((a,b)=>b.score<a.score?b:a);
+}
+
+function checkWin() {
+  return WINS.find(([a,b,c])=>board[a]&&board[a]===board[b]&&board[b]===board[c])||null;
+}
+function checkWinFor(b, p) {
+  return WINS.some(([a,x,c])=>b[a]===p&&b[x]===p&&b[c]===p);
+}
+
+function resetBoard() {
+  board = Array(9).fill(''); current='X'; gameOver=false;
+  cells().forEach(c=>{c.textContent='';c.className='cell';});
+  setStatus("Player X's Turn", 'xt');
+  el('card-x').className='score-card glow-x';
+  el('card-o').className='score-card';
+}
+
+function resetAll() {
+  scores={X:0,O:0,D:0};
+  ['x','o','d'].forEach(k=>el('sc-'+k).textContent=0);
+  resetBoard();
+}
+
+// ── CONFETTI ──
+function spawnConfetti() {
+  const colors = ['#ff2d55','#00d4ff','#ffd700','#ff8c00','#a855f7','#22d3ee'];
+  for (let i=0; i<70; i++) {
+    const p = document.createElement('div');
+    p.className = 'confetti-piece';
+    p.style.cssText = `
+      left:${Math.random()*100}vw;
+      top:${Math.random()*-10}vh;
+      background:${colors[Math.floor(Math.random()*colors.length)]};
+      width:${6+Math.random()*8}px;
+      height:${6+Math.random()*8}px;
+      border-radius:${Math.random()>0.5?'50%':'2px'};
+      animation-duration:${2+Math.random()*2.5}s;
+      animation-delay:${Math.random()*1}s;
+    `;
+    document.body.appendChild(p);
+    p.addEventListener('animationend', ()=>p.remove());
+  }
+}
+
+// ── INIT ──
+updateCards();
+</script>
+</body>
+</html>
